@@ -94,6 +94,14 @@ test("single-flight, shared cache, last known good and upstream request budget",
   assert.ok(fixture.paths.length <= 13);
 });
 
+test("upstream failure gives a short backoff hint", async () => {
+  const fixture = mock(path => path.endsWith("/players") ? response({}, 500) : null);
+  const service = createPubgService({ apiKey: "test", fetchImpl: fixture.fetchImpl, now: () => 1_000_000 });
+  await assert.rejects(service.stats(normal()), error => error.code === "upstream_error");
+  await assert.rejects(service.stats(normal()), error => error.code === "upstream_busy" && error.retryAfter === 5);
+  assert.equal(fixture.paths.length, 1);
+});
+
 test("widget API validates settings, keeps secrets private and denies public-ID edits", async t => {
   const store = createStore(":memory:");
   const fixture = mock();

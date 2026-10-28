@@ -54,9 +54,9 @@ export function createPubgService({ apiKey = process.env.PUBG_API_KEY, fetchImpl
   async function request(path) {
     const time = now();
     if (time >= resetsAt) { remaining = 10; resetsAt = time + 60_000; }
-    if (time < backoffUntil || remaining <= 0 || active >= 2) {
-      throw new PubgError(503, "upstream_busy", "PUBG API request budget is temporarily exhausted", Math.max(1, Math.ceil((Math.max(backoffUntil, resetsAt) - time) / 1000)));
-    }
+    if (time < backoffUntil) throw new PubgError(503, "upstream_busy", "PUBG API is temporarily unavailable", Math.max(1, Math.ceil((backoffUntil - time) / 1000)));
+    if (remaining <= 0) throw new PubgError(503, "upstream_busy", "PUBG API request budget is temporarily exhausted", Math.max(1, Math.ceil((resetsAt - time) / 1000)));
+    if (active >= 2) throw new PubgError(503, "upstream_busy", "PUBG API is temporarily busy", 1);
     remaining--;
     active++;
     let response;
