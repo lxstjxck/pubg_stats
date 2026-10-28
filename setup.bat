@@ -9,7 +9,7 @@ echo.
 where node >nul 2>nul
 if errorlevel 1 (
   echo ERROR: Node.js is not installed or is not available in PATH.
-  echo Install Node.js 18 or newer from https://nodejs.org/ and run this file again.
+  echo Install Node.js 22.13 or newer from https://nodejs.org/ and run this file again.
   pause
   exit /b 1
 )
@@ -41,7 +41,8 @@ if not exist .env (
 
 echo.
 echo Setup complete.
-echo Run start.bat and use this OBS Browser URL:
+echo Run start.bat. Create a new widget at http://127.0.0.1:3000/
+echo Existing local OBS Browser URLs also remain available:
 echo http://localhost:3000/overlay.html?platform=steam^&player=YOUR_NICK^&mode=fpp-squad^&refresh=60000
 echo.
 pause

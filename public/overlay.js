@@ -4,7 +4,8 @@ const platform = params.get("platform") || "steam";
 const player = params.get("player") || "";
 const mode = params.get("mode") || "fpp-squad";
 
-const REFRESH_MS = Number(params.get("refresh") || 60000);
+const requestedRefresh = Number(params.get("refresh") || 60000);
+const REFRESH_MS = Number.isFinite(requestedRefresh) ? Math.min(300000, Math.max(60000, requestedRefresh)) : 60000;
 
 const line1 = document.getElementById("line1");
 const line2 = document.getElementById("line2");
