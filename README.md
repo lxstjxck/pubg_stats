@@ -1,164 +1,49 @@
-# PUBG Ranked Overlay for OBS
+# PUBG Stats for OBS
 
-A desktop helper app and local OBS browser overlay that shows PUBG ranked stats for a selected player.
+Create a hosted PUBG stats widget in a browser, then paste its HTTPS URL into an OBS Browser source. The server holds one PUBG API key; viewers do not need Node.js, a local server, or their own key. The existing Tauri desktop version remains in `app/` and `src-tauri/` as a legacy option.
 
-The recommended version is the Tauri desktop app. It stores the PUBG API key locally on the user's computer, starts a local overlay server, and gives the user an OBS Browser source URL.
+## Architecture
 
-## Features
+- `server.js`, `server/`: Express app, input validation, SQLite widget storage, PUBG API client, shared cache, request limits.
+- `site/`: widget editor and OBS overlay, served with the API on one origin.
+- `public/`, `app/`, `src-tauri/`: legacy local overlay and Tauri app.
+- `test/`: mocked PUBG API tests; no live PUBG requests.
 
-- Tauri desktop app for Windows builds
-- Built-in local overlay server for OBS
-- PUBG ranked stats fetched through the official PUBG API
-- Transparent OBS browser overlay
-- One-time local API key setup in the desktop app
-- Simple URL parameters for player, platform, mode, and refresh interval
+Each widget has a random public ID and a separate 256-bit edit secret. The server stores only its SHA-256 hash in SQLite. The OBS URL contains only the public ID. The private edit link carries the secret in a URL fragment, which the browser does not send in HTTP requests; the editor sends it in an `Authorization` header when saving. Keep this link private. Losing it means the widget cannot be edited through the UI.
 
-## Project Structure
+## Run locally
 
-- `app/` - Tauri desktop UI
-- `src-tauri/` - Tauri Rust backend and local OBS overlay server
-- `public/overlay.html` - overlay markup
-- `public/overlay.css` - overlay styles
-- `public/overlay.js` - overlay refresh and rendering logic
-- `server.js` - legacy Node development server
-- `setup.bat` - first-time Windows setup helper
-- `start.bat` - Windows start helper
-- `.env.example` - example local environment file
-
-## Requirements
-
-- Node.js 18 or newer for development
-- Rust and Cargo for Tauri development/builds
-- WebView2 Runtime on Windows
-- PUBG API key from the PUBG Developer Portal
-
-## Desktop App Development
-
-Install dependencies:
+Requires Node.js 22.13 or newer for the built-in SQLite module. Copy `.env.example` to `.env`, set `PUBG_API_KEY`, and for local development set `NODE_ENV=development` and `PUBLIC_BASE_URL=http://127.0.0.1:3000`. Then:
 
 ```bash
-npm install
-```
-
-Run the Tauri app in development mode:
-
-```bash
-npm run tauri:dev
-```
-
-Build the desktop app:
-
-```bash
-npm run tauri:build
-```
-
-The built installer/binaries are created by Tauri under:
-
-```text
-src-tauri/target/release/bundle/
-```
-
-## User Flow
-
-1. Open the desktop app.
-2. Paste a PUBG API key once.
-3. Enter player nickname, platform, ranked mode, refresh interval, and port.
-4. Save settings.
-5. Copy the generated OBS URL.
-6. Add that URL as an OBS Browser source.
-
-Example OBS Browser URL:
-
-```text
-http://localhost:3000/overlay.html?platform=steam&player=YOUR_NICK&mode=fpp-squad&refresh=60000
-```
-
-Replace `YOUR_NICK` with the PUBG player nickname.
-
-## Legacy Node Mode
-
-The project still includes a Node/Express server for quick local testing without Tauri.
-
-Install dependencies if needed:
-
-```bash
-npm install
-```
-
-Create a local `.env` file:
-
-```env
-PUBG_API_KEY=YOUR_PUBG_API_KEY
-PORT=3000
-```
-
-Start the server:
-
-```bash
+npm ci
+npm test
 npm start
 ```
 
-Open the overlay URL:
+Open `http://127.0.0.1:3000/`. Select Steam, Kakao, PSN or Xbox; Normal or Ranked; FPP or TPP; Solo, Duo or Squad where supported. Normal offers current season and lifetime. Ranked offers the current season only and Duo or Squad. Save and copy the OBS URL. Set the OBS Browser source to at least 365 × 210 pixels; its background is transparent. Editing the form does not reload the preview until you save.
 
-```text
-http://localhost:3000/overlay.html?platform=steam&player=YOUR_NICK&mode=fpp-squad&refresh=60000
-```
+The server listens on `HOST=127.0.0.1` by default. Production requires a HTTPS `PUBLIC_BASE_URL`; place Nginx in front of the loopback listener. The SQLite file is under `data/` by default and must be backed up. The API key, database, and `.env` are ignored by Git. Do not place the key in the editor, overlay URL, or a public file.
 
-## Overlay URL Parameters
+## API and behavior
 
-- `platform` - PUBG platform shard, for example `steam`, `xbox`, or `psn`
-- `player` - PUBG player nickname, required
-- `mode` - ranked mode: `tpp-duo`, `tpp-squad`, `fpp-duo`, or `fpp-squad`
-- `refresh` - refresh interval in milliseconds, default is `60000`
+- `POST /api/widgets`: create with `platform`, `player`, `statType`, `gameMode`, `period`. Returns public ID, OBS URL, and the edit secret once.
+- `GET /api/widgets/:id`: public, view-only settings.
+- `PUT /api/widgets/:id`: requires `Authorization: Bearer <edit secret>`.
+- `GET /api/widgets/:id/stats`: public, selected stats only. No upstream response or API key is exposed.
 
-## Overlay Error Messages
+PUBG game mode keys are `solo`, `solo-fpp`, `duo`, `duo-fpp`, `squad`, `squad-fpp`. Player IDs are cached for 24 hours; the seasons list for 30 days as recommended by PUBG; Normal and Ranked payloads are shared across widgets for five minutes by platform, player ID, season and stat type. Simultaneous identical requests share one upstream call. The service uses a conservative ten-request-per-minute budget, reads `X-RateLimit-*` headers, handles 429 and timeouts, and displays marked last known good data during temporary upstream failures. A missing player, season, selected mode or stat remains unavailable rather than silently switching modes. Cached data is in memory and clears when the process restarts.
 
-- `Missing API key` - the PUBG API key is not saved in the desktop app.
-- `Invalid API key` - PUBG API rejected the saved key. Check the key in app settings.
-- `API key forbidden` - PUBG API denied access for this key. The key may be blocked or not allowed to use this endpoint.
-- `Rate limit` - too many PUBG API requests. Increase `refresh` or wait a few minutes.
-- `Network error` - the app could not connect to PUBG API. Check the internet connection.
-- `PUBG API unavailable` - PUBG API returned a server-side error. Try again later.
-- `Player not found` - PUBG API did not find this player on the selected platform.
-- `No ranked stats` - the player has no ranked stats for the current season.
-- `Mode unavailable` - the player has ranked stats, but not for the selected mode.
-- `Invalid mode` - the URL mode is not one of `tpp-duo`, `tpp-squad`, `fpp-duo`, or `fpp-squad`.
+Ranked shows tier, RP, KDA, matches and wins. Normal shows matches, wins, kills and top tens. The API also provides damage dealt and a win rate computed from wins/matches. No estimated K/D is presented. No rank artwork is bundled because usage rights have not been verified; the overlay uses a text fallback.
 
-## Adding the Overlay to OBS
+## Legacy Tauri
 
-1. Open OBS.
-2. Go to `Sources`.
-3. Click `+`.
-4. Select `Browser`.
-5. Paste the overlay URL.
-6. Set the width and height for your scene.
-7. Keep the background transparent.
+The local server is disabled by default. To run the legacy overlay, set `PUBG_LEGACY_LOCAL_SERVER=1` before starting the desktop app. It listens on loopback only, rejects unexpected Host and Origin headers, limits platforms and nicknames, and no longer returns raw PUBG payloads or upstream error details. On Windows the saved API key is protected with Windows DPAPI under the current user account; an existing plaintext key is migrated on launch. The legacy app is Windows-focused and its protected key cannot be moved to another Windows account without re-entering it. The hosted version is the primary path for new users.
 
-## API Key Handling
+The old Node `start.bat` also remains for local OBS URLs. It enables `/overlay.html` and `/api/ranked` only in development on loopback. Hosted production does not expose those routes.
 
-Do not commit your PUBG API key to GitHub.
+## Deploying
 
-The recommended desktop setup is:
+See [docs/vps.md](docs/vps.md) for an isolated Nginx + systemd + HTTPS example for the *planned* `stats.lxst.online` subdomain. Nothing in this repository changes a VPS, DNS, Nginx, certificates or other LXST services.
 
-- The user enters the key once in the Tauri app.
-- The app stores it in the user's local app config directory.
-- The key is not included in OBS URLs.
-- The key is not included in frontend JavaScript.
-- The key is not committed to GitHub.
-
-For legacy Node mode, `.env` is also supported and ignored by Git.
-
-## Alternative Deployment Options
-
-For a public project, there are three realistic ways to handle the API key:
-
-1. Desktop app with local key, recommended for this project.
-   Each user gets their own PUBG API key and stores it locally in the app config. This is safe for GitHub and does not require your hosted backend.
-
-2. Hosted backend proxy.
-   You host a server with your own API key and the overlay talks to your backend. This is easier for users, but you must handle rate limits, abuse protection, hosting cost, and key security.
-
-3. Legacy local Node app.
-   Users run `setup.bat` and `start.bat`. This is simpler for development, but a packaged Tauri app is better for non-technical users.
-
-Do not put the API key in frontend JavaScript, OBS URLs, or public repository files. Anything shipped to the browser or GitHub should be treated as public.
+PUBG API references: [request format and game modes](https://documentation.pubg.com/en/making-requests.html), [season and lifetime endpoints](https://documentation.pubg.com/en/getting-started.html), [rate limits](https://documentation.pubg.com/en/rate-limits.html).

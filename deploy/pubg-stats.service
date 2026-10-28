@@ -1,0 +1,22 @@
+[Unit]
+Description=PUBG Stats OBS widgets
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pubg-stats
+Group=pubg-stats
+WorkingDirectory=/opt/pubg-stats
+EnvironmentFile=/etc/pubg-stats.env
+ExecStart=/usr/bin/node /opt/pubg-stats/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/pubg-stats
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
