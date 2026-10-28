@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PUBG Stats · OBS widgets</title>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/app.js" defer></script>
+</head>
+<body>
+  <main class="page">
+    <header class="masthead"><span class="brand">PUBG<span>STATS</span></span><span class="tag">OBS WIDGET BUILDER</span></header>
+    <div class="intro"><p class="eyebrow">YOUR GAME, ON STREAM</p><h1>Make your stats<br><em>look the part.</em></h1><p>Create a compact browser source for OBS. Choose a player and mode, then copy the ready to use URL.</p></div>
+    <div class="layout">
+      <section class="panel" aria-labelledby="settings-title">
+        <div class="section-head"><span class="number">01</span><div><p class="eyebrow">CONFIGURE</p><h2 id="settings-title">Widget settings</h2></div></div>
+        <form id="form">
+          <div class="field-grid"><label>Platform<select name="platform" required><option value="steam">Steam</option><option value="kakao">Kakao</option><option value="psn">PlayStation</option><option value="xbox">Xbox</option></select></label><label>Player nickname<input name="player" maxlength="32" autocomplete="off" placeholder="Your PUBG name" required></label></div>
+          <div class="field-grid"><label>Statistics<select name="statType"><option value="normal">Normal</option><option value="ranked">Ranked</option></select></label><label>Perspective<select name="perspective"><option value="fpp">FPP</option><option value="tpp">TPP</option></select></label></div>
+          <div class="field-grid"><label>Team size<select name="team"><option value="solo">Solo</option><option value="duo">Duo</option><option value="squad" selected>Squad</option></select></label><label>Period<select name="period"><option value="current">Current season</option><option value="lifetime">Lifetime</option></select></label></div>
+          <p id="modeHint" class="hint">Ranked supports Duo and Squad in the current season.</p>
+          <button id="save" type="submit">Create widget <span aria-hidden="true">↗</span></button>
+        </form>
+        <p id="status" class="status" role="status"></p>
+      </section>
+      <section class="panel preview-panel" aria-labelledby="preview-title">
+        <div class="section-head"><span class="number">02</span><div><p class="eyebrow">OUTPUT</p><h2 id="preview-title">Browser source</h2></div></div>
+        <div class="preview-surface"><iframe id="preview" title="OBS widget preview"></iframe><p id="previewHint">Create a widget to see the live OBS preview.</p></div>
+        <div id="links" class="links" hidden><label>OBS URL<input id="obsUrl" readonly></label><button type="button" id="copyObs" class="secondary">Copy OBS URL</button><label>Private edit link<input id="editUrl" readonly></label><button type="button" id="copyEdit" class="secondary">Copy edit link</button><p class="hint">Keep the edit link private. Anyone with it can change this widget. The OBS URL is view only.</p></div>
+      </section>
+    </div>
+    <footer>Stats update through the PUBG API. A previous value is marked when the API is temporarily unavailable.</footer>
+  </main>
+</body>
+</html>

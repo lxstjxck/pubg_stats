@@ -4,3 +4,5 @@
 npm-debug.log*
 src-tauri/target/
 src-tauri/gen/
+data/
+*.sqlite*
